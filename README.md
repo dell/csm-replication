@@ -1,3 +1,11 @@
+:lock: **Important Notice**
+
+Starting with **Container Storage Module (CSM) 1.19**, the official GitHub repository is the [container-storage-modules](https://github.com/dell/container-storage-modules). The existing standalone GitHub repositories will be deprecated beginning with **CSM 1.21**.
+
+| Current repo location | Monorepo location |
+|----------------------|-------------------|
+| [csm-replication](https://github.com/dell/csm-replication) | `src/csm-replication` |
+
 <!--
  Copyright © 2021-2026 Dell Inc. or its subsidiaries. All Rights Reserved.
 
@@ -28,7 +36,7 @@ CSM Replication project includes the following components:
 * CSM Replication CRDs - [Custom Resource definitions](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/)
 * CSM Replication sidecar container for CSI drivers
 * CSM Replication Controller - Multi-Cluster Controller
-* repctl - helper utility for setup and queries
+* repctl - helper utility for setup and queries (DEPRECATED as of v1.19.0: functionality moved to `dellctl replication`)
 
 _*CSM Replication*_ sidecar is installed as part of the CSI driver controller pod and utilizes custom Dell CSI extensions to communicate
 with Dell CSI drivers. It includes a set of Kubernetes controllers which keep watch on requests related to Persistent Volumes (PVs)
@@ -82,8 +90,11 @@ To compile individual binaries run:
 - `make build-sidecar-migrator` to build the CSM Replication sidecar, _dell-csi-migrator_.
 - `make build-sidecar-node-rescanner` to build the CSM Replication sidecar, _dell-csi-node-rescanner_.
 
-#### Repctl
-To build the repctl binary, run `cd repctl && make build`. 
+#### Repctl (DEPRECATED)
+
+> **Note:** `repctl` is deprecated as of CSM v1.19.0 and remains built, tested, released, and supported through CSM v1.21. All replication management workflows have moved to `dellctl replication` (alias: `dellctl repl`). Repctl maintenance is limited to bug and security fixes during CSM v1.19-v1.21. Retirement is a separately approved follow-up after CSM v1.21. Users should switch over to `dellctl`.
+
+To build the repctl binary, run `cd repctl && make build`.
 
 ### Static manifests
 
@@ -110,6 +121,13 @@ There are various Makefile targets available for building and pushing container 
 | images-push | Push both `dell-csi-replicator` & `dell-replication-controller` images |
 
 **Note**: `make images` will also tag the built images with the release tags and push those tags to the image repo.
+
+The image `VERSION` values are read from the component and image entries in
+`.github/configs/release-config.yaml`. `IMAGE_RELEASE` is read from the
+top-level CSM product version. The values may be overridden explicitly, and
+an optional leading `v` is removed before the Docker build.
+
+`yq` is required when any of these values is not supplied on the command line.
 
 ### RBAC manifests
 For building the RBAC rules for the sidecar, run `make sidecar-rbac`.
@@ -140,11 +158,14 @@ Make sure that the kubernetes user has the desired RBAC permissions.
 
 #### Platform Notes
 
-If you wish to install CSM Replication Controller with repctl on your openSUSE server, you need to install `glibc-devel-static` devel package before running `make build`.
+If you build the deprecated repctl CLI on an openSUSE server, install the `glibc-devel-static` development package before running `cd repctl && make build`. New automation should use `dellctl replication` instead.
 
 ## Testing
 
 Click [here](/TESTING.md) for details on how to test.
 
 ## Documentation
+
+The v1.19.0 [Dell CSM Replication CLI Guide](../docs/v1.19.0/end-user/dellctl-replication-guide-v1.19.0-End-User.md) documents Day-0 installation, Day-2 `dellctl replication` commands, and the repctl deprecation through CSM v1.21.
+
 For more detailed information on the driver, please refer to [Container Storage Modules documentation](https://www.dell.com/support/product-details/en-us/product/container-storage-modules/resources/manuals).

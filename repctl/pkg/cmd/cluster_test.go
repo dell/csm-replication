@@ -261,7 +261,7 @@ func (suite *ClusterTestSuite) TestInjectCluster() {
 				return tt.createCluster, tt.createClusterError
 			}
 
-			err := injectCluster(mcMock, tt.clusterIDs, tt.path, tt.customConfigs...)
+			err := injectCluster(mcMock, tt.clusterIDs, tt.path, "dell-replication-controller", tt.customConfigs...)
 			if tt.expectError {
 				suite.Error(err)
 			} else {
@@ -323,7 +323,7 @@ func (suite *ClusterTestSuite) TestGetInjectClustersCommand() {
 	viper.Set("use-sa", "true")
 	defer viper.Reset()
 	cmd := getInjectClustersCommand(mcMock)
-	cmd.Run(nil, nil)
+	cmd.Run(cmd, nil)
 }
 
 func TestClusterTestSuite(t *testing.T) {
@@ -597,7 +597,7 @@ func TestGenerateConfigsFromSA(t *testing.T) {
 				tt.clusters.Clusters[1].SetClient(fake)
 			}
 
-			_, err := generateConfigsFromSA(getClustersMock, []string{"cluster-1", "cluster-2"})
+			_, err := generateConfigsFromSA(getClustersMock, []string{"cluster-1", "cluster-2"}, "dell-replication-controller")
 			if tt.expectedError == nil {
 				assert.Nil(t, err)
 			} else {

@@ -83,7 +83,7 @@ func getAddClusterCommand(mc GetClustersInterface) *cobra.Command {
 			if autoInject {
 				clusterIDs := viper.GetStringSlice(config.Clusters)
 
-				err := injectCluster(mc, clusterIDs, "/.repctl/clusters/")
+				err := injectCluster(mc, clusterIDs, "/.repctl/clusters/", "dell-replication-controller")
 				if err != nil {
 					csmlog.Fatalf("cluster add: auto-inject: %s", err.Error())
 				}
@@ -163,13 +163,17 @@ func getInjectClustersCommand(mc GetClustersInterface) *cobra.Command {
 			./repctl cluster inject
 			./repctl cluster inject --custom-configs <path-to-config-1>,<path-to-config-2>...
 		`,
-		Run: func(_ *cobra.Command, _ []string) {
+		Run: func(cmd *cobra.Command, _ []string) {
 			clusterIDs := viper.GetStringSlice(config.Clusters)
 			customConfigs := viper.GetStringSlice("custom-configs")
 			useSA := viper.GetBool("use-sa")
+			namespace, err := cmd.Flags().GetString("namespace")
+			if err != nil {
+				csmlog.Fatalf("cluster inject: failed to read namespace flag: %s", err.Error())
+			}
 
 			if useSA {
-				generatedConfigs, err := generateConfigsFromSA(mc, clusterIDs)
+				generatedConfigs, err := generateConfigsFromSA(mc, clusterIDs, namespace)
 				defer func() {
 					_ = os.RemoveAll("/tmp/repctl")
 				}()
@@ -179,7 +183,7 @@ func getInjectClustersCommand(mc GetClustersInterface) *cobra.Command {
 				customConfigs = append(customConfigs, generatedConfigs...)
 			}
 
-			err := injectCluster(mc, clusterIDs, "/.repctl/clusters/", customConfigs...)
+			err = injectCluster(mc, clusterIDs, "/.repctl/clusters/", namespace, customConfigs...)
 			if err != nil {
 				csmlog.Fatalf("cluster inject: %s", err.Error())
 			}
@@ -191,6 +195,8 @@ func getInjectClustersCommand(mc GetClustersInterface) *cobra.Command {
 
 	injectCmd.Flags().Bool("use-sa", false, "create kubeconfigs from replicator service account and inject them as config maps")
 	_ = viper.BindPFlag("use-sa", injectCmd.Flags().Lookup("use-sa"))
+
+	injectCmd.Flags().String("namespace", "dell-replication-controller", "namespace where the replication controller is deployed")
 
 	return injectCmd
 }
@@ -229,7 +235,7 @@ var CreateCluster = func(name string, cfg string) (k8s.ClusterInterface, error) 
 	return k8s.CreateCluster(name, cfg)
 }
 
-func injectCluster(mc k8s.MultiClusterConfiguratorInterface, clusterIDs []string, path string, customConfigs ...string) error {
+func injectCluster(mc k8s.MultiClusterConfiguratorInterface, clusterIDs []string, path string, namespace string, customConfigs ...string) error {
 	configFolder, err := getClustersFolderPathFunction(path)
 	if err != nil {
 		return fmt.Errorf("error getting clusters folder path: %s", err.Error())
@@ -262,7 +268,7 @@ func injectCluster(mc k8s.MultiClusterConfiguratorInterface, clusterIDs []string
 	}
 
 	for _, srcCluster := range clusters.Clusters {
-		err := injectConfigIntoCluster(srcCluster, configs)
+		err := injectConfigIntoCluster(srcCluster, configs, namespace)
 		if err != nil {
 			csmlog.Infof("error during injecting configs: %s", err.Error())
 			continue
@@ -290,7 +296,7 @@ func removeCluster(clusterName string, path string) error {
 
 /* UTILITY */
 
-func injectConfigIntoCluster(srcCluster k8s.ClusterInterface, clusters *k8s.Clusters) error {
+func injectConfigIntoCluster(srcCluster k8s.ClusterInterface, clusters *k8s.Clusters, namespace string) error {
 	type Target struct {
 		ClusterID string `yaml:"clusterId"`
 		Address   string `yaml:"address"`
@@ -303,7 +309,6 @@ func injectConfigIntoCluster(srcCluster k8s.ClusterInterface, clusters *k8s.Clus
 		LogLevel  string   `yaml:"CSI_LOG_LEVEL"`
 	}
 
-	namespace := "dell-replication-controller"
 	ns := &corev1.Namespace{
 		TypeMeta: metav1.TypeMeta{
 			Kind:       corev1.SchemeGroupVersion.String(),
@@ -492,11 +497,10 @@ func getClustersFolderPath(path string) (string, error) {
 	return curUserPath, nil
 }
 
-func generateConfigsFromSA(mc GetClustersInterface, clusterIDs []string) ([]string, error) {
+func generateConfigsFromSA(mc GetClustersInterface, clusterIDs []string, namespace string) ([]string, error) {
 	var res []string
 
 	csmlog.Info("Generating config maps from existing service accounts")
-	namespace := "dell-replication-controller"
 
 	err := os.MkdirAll("/tmp/repctl", 0o750)
 	if err != nil {

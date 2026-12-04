@@ -1,6 +1,6 @@
 #!/bin/bash
 ######################################################################
-# Copyright © 2021-2023 Dell Inc. or its subsidiaries. All Rights Reserved.
+# Copyright © 2021-2026 Dell Inc. or its subsidiaries. All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -79,13 +79,18 @@ function service_branch() {
   if [ -z "${o}" ]; then
     output="./configs/config-$s"
   fi
-  
+
   t_print_action "Compiling kubeconfig for \"$s\"" && t_print_status
   echo "Namespace: $ns, cmd: "
-  t_print_action "Extracting secret"
-  gnsecret=$($cmd -n $ns describe sa $s 2>/dev/null | grep Mountable | awk '{print $3}') && t_print_status || finish_error
   t_print_action "Extracting token"
-  gntoken=$($cmd -n $ns describe secret $gnsecret | grep token: | awk '{print $2}') && t_print_status || finish_error
+  if gntoken=$($cmd -n "$ns" create token "$s" 2>/dev/null); then
+    t_print_status
+  else
+    t_print_status "modern token request failed; trying legacy Secret"
+    t_print_action "Extracting legacy Secret"
+    gnsecret=$($cmd -n "$ns" get serviceaccount "$s" -o jsonpath='{.secrets[0].name}' 2>/dev/null) || finish_error
+    gntoken=$($cmd -n "$ns" get secret "$gnsecret" -o jsonpath='{.data.token}' 2>/dev/null | base64 --decode) && t_print_status || finish_error
+  fi
   t_print_action "Extracting CA"
   gncert=$($cmd config view --flatten --minify | grep certificate-authority-data: | awk '{print $2}') && t_print_status || finish_error
   t_print_action "Extracting server URL"

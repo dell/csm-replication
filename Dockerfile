@@ -34,9 +34,10 @@ fi
 # Base image
 FROM $BASEIMAGE AS container-base
 ARG VERSION
+ARG RELEASE
 LABEL vendor="Dell Technologies" \
       maintainer="Dell Technologies" \
-      release="1.18.0" \
+      release=$RELEASE \
       license="Apache-2.0"
 
 FROM container-base AS controller

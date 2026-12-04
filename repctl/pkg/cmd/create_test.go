@@ -229,6 +229,76 @@ func (suite *CreateTestSuite) TestCreateSCs() {
 	createMultiClusterConfiguratorInterface = originalFunc
 }
 
+func (suite *CreateTestSuite) TestCreateSCsBranches() {
+	newConfig := func(driver string) ScConfig {
+		return ScConfig{
+			Name:            "replication-sc",
+			Driver:          driver,
+			ReclaimPolicy:   "Retain",
+			SourceClusterID: "cluster-A",
+			TargetClusterID: "cluster-B",
+			Parameters: GlobalParameters{
+				ArrayID:      Mirrored{Source: "192.0.0.1", Target: "192.0.0.2"},
+				RemoteSystem: Mirrored{Source: "WX-0001", Target: "WX-0002"},
+				Rpo:          "Five_Minutes",
+				Mode:         "ASYNC",
+			},
+		}
+	}
+	newCluster := func(id string, createErr error) *mocks.ClusterInterface {
+		c := new(mocks.ClusterInterface)
+		c.On("GetID").Return(id)
+		c.On("CreateObject", mock.Anything, mock.Anything).Return(&v1.StorageClass{}, createErr)
+		return c
+	}
+
+	suite.Run("unsupported driver", func() {
+		err := createSCs(newConfig("unknown"), &k8s.Clusters{}, false)
+		suite.EqualError(err, "driver not supported")
+	})
+
+	suite.Run("dry run does not create objects", func() {
+		a := new(mocks.ClusterInterface)
+		a.On("GetID").Return("cluster-A")
+		b := new(mocks.ClusterInterface)
+		b.On("GetID").Return("cluster-B")
+		clusters := &k8s.Clusters{Clusters: []k8s.ClusterInterface{a, b}}
+
+		err := createSCs(newConfig("powerstore"), clusters, true)
+		suite.NoError(err)
+		a.AssertNotCalled(suite.T(), "CreateObject", mock.Anything, mock.Anything)
+		b.AssertNotCalled(suite.T(), "CreateObject", mock.Anything, mock.Anything)
+	})
+
+	suite.Run("creates source and target storage classes", func() {
+		a := newCluster("cluster-A", nil)
+		b := newCluster("cluster-B", nil)
+		other := newCluster("cluster-C", nil)
+		clusters := &k8s.Clusters{Clusters: []k8s.ClusterInterface{a, b, other}}
+
+		err := createSCs(newConfig("powerstore"), clusters, false)
+		suite.NoError(err)
+		a.AssertNumberOfCalls(suite.T(), "CreateObject", 1)
+		b.AssertNumberOfCalls(suite.T(), "CreateObject", 1)
+		other.AssertNotCalled(suite.T(), "CreateObject", mock.Anything, mock.Anything)
+	})
+
+	suite.Run("continues when creating an object fails", func() {
+		a := newCluster("cluster-A", errors.New("boom"))
+		b := newCluster("cluster-B", nil)
+		clusters := &k8s.Clusters{Clusters: []k8s.ClusterInterface{a, b}}
+
+		err := createSCs(newConfig("powerstore"), clusters, false)
+		suite.NoError(err)
+		a.AssertNumberOfCalls(suite.T(), "CreateObject", 1)
+		b.AssertNumberOfCalls(suite.T(), "CreateObject", 1)
+	})
+
+	suite.Run("multi cluster configurator constructor", func() {
+		suite.NotNil(createMultiClusterConfig())
+	})
+}
+
 func TestCreateTestSuite(t *testing.T) {
 	suite.Run(t, new(CreateTestSuite))
 }
