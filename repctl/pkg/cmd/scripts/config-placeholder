@@ -1,5 +1,4 @@
-#This file is a placeholder to satisfy GoSec scans. It will be replaced by one in csm-replication/scripts upon compilation using makefile.
-=======
+# Copyright © 2025-2026 Dell Inc. or its subsidiaries. All Rights Reserved.
 apiVersion: v1
 kind: Config
 users:

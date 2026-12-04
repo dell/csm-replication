@@ -1,16 +1,10 @@
-/*
- Copyright © 2021-2025 Dell Inc. or its subsidiaries. All Rights Reserved.
-
- Licensed under the Apache License, Version 2.0 (the "License");
- you may not use this file except in compliance with the License.
- You may obtain a copy of the License at
-      http://www.apache.org/licenses/LICENSE-2.0
- Unless required by applicable law or agreed to in writing, software
- distributed under the License is distributed on an "AS IS" BASIS,
- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- See the License for the specific language governing permissions and
- limitations under the License.
-*/
+// Copyright © 2021-2026 Dell Inc. or its subsidiaries. All Rights Reserved.
+//
+// This software contains the intellectual property of Dell Inc.
+// or is licensed to Dell Inc. from third parties. Use of this software
+// and the intellectual property contained therein is expressly limited to the
+// terms and conditions of the License Agreement under which it is provided by or
+// on behalf of Dell Inc. or its subsidiaries.
 
 // Package main implements the repctl entrypoint.
 package main
@@ -34,10 +28,11 @@ func init() {
 
 func setupRepctlCommand() *cobra.Command {
 	repctl := &cobra.Command{
-		Use:     "repctl",
-		Short:   "repctl is CLI tool for managing replication in Kubernetes",
-		Long:    "repctl is CLI tool for managing replication in Kubernetes",
-		Version: "v1.16.1",
+		Use:        "repctl",
+		Short:      "repctl is CLI tool for managing replication in Kubernetes (DEPRECATED)",
+		Long:       "DEPRECATION NOTICE:\n  repctl is deprecated as of CSM v1.19.0 and remains supported through CSM v1.21.\n  All replication management functionality has moved to 'dellctl replication' (alias: 'dellctl repl').\n  Both binaries remain built, tested, and released through CSM v1.21.\n  Maintenance during CSM v1.19-v1.21 is limited to bug and security fixes.\n  Retirement is a separately approved follow-up after CSM v1.21.\n\nrepctl is CLI tool for managing replication in Kubernetes",
+		Version:    "v1.16.0",
+		Deprecated: "and remains supported through CSM v1.21. Use 'dellctl replication' (alias: 'dellctl repl') instead; retirement is separately approved after CSM v1.21.",
 		PersistentPreRun: func(_ *cobra.Command, _ []string) {
 			metadata.Init(viper.GetString(config.ReplicationPrefix))
 		},

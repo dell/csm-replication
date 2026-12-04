@@ -1,6 +1,14 @@
-# Repctl
+# Repctl (DEPRECATED)
 
-`repctl` is a command-line client for configuring replication
+> [!WARNING]
+> **DEPRECATION NOTICE: `repctl` is deprecated as of CSM v1.19.0.**
+> All replication management workflows have moved to `dellctl replication` (alias: `dellctl repl`) in the consolidated `dellctl` CLI.
+> `dellctl` now supports full Day-2 disaster-recovery (DR) replication management in addition to Day-0 installation (`dellctl install --modules replication`).
+> Both `repctl` and `dellctl` binaries remain built, tested, released, and supported through CSM v1.21 so customers can update pipelines and automation.
+> Repctl maintenance is limited to bug and security fixes during CSM v1.19-v1.21. Users should switch over to `dellctl`; retirement is a separately approved follow-up after CSM v1.21.
+> See the [Dell CSM Replication CLI Guide](../../docs/v1.19.0/end-user/dellctl-replication-guide-v1.19.0-End-User.md) for the supported `dellctl replication` commands.
+
+`repctl` is a legacy command-line client for configuring replication
 and managing replicated resources between multiple Kubernetes clusters.
 
 
@@ -216,4 +224,3 @@ Where `<ACTION>` can be one of the following:
 * `suspend` will suspend replication, changes will no longer be synced between replication sites
 * `resume` will resume replication, canceling the effect of `suspend` action
 * `sync` will force synchronization of change between replication sites
-
